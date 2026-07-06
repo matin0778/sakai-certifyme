@@ -19,6 +19,17 @@ import org.sakaiproject.tool.cover.ToolManager;
  * Access is expected to be gated by the "certifyme.instructor" function via
  * Sakai's own permission model at the tool-placement level; this controller
  * does not re-check course-staff role itself.
+ *
+ * Live-tested finding: the portal's first forward into a freshly-clicked
+ * tool placement carries an empty tool path ("" - see ActiveToolComponent's
+ * WrappedRequest.getPathInfo(), which returns the toolPathInfo the portal
+ * computed, empty for a bare placement URL with no trailing segments). The
+ * container's own welcome-file-list (instructor.htm) never applies here,
+ * since that only fires for a fresh top-level request, not an internal
+ * forward already inside a dispatched servlet - so without an explicit
+ * mapping for "" the very first click on the tool 404s even though every
+ * other page works. list() is mapped to both "" and "/instructor.htm" so
+ * the placement's default landing hits the same handler either way.
  */
 @Controller
 public class CertifyMeInstructorController {
@@ -31,7 +42,7 @@ public class CertifyMeInstructorController {
         return ToolManager.getCurrentPlacement().getContext();
     }
 
-    @RequestMapping(value = "/instructor.htm", method = RequestMethod.GET)
+    @RequestMapping(value = {"", "/", "/instructor.htm"}, method = RequestMethod.GET)
     public String list(Model model) {
         String siteId = currentSiteId();
         model.addAttribute("siteId", siteId);
