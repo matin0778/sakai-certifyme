@@ -48,6 +48,14 @@
         <property name="gradingService" ref="org.sakaiproject.grading.api.GradingService"/>
         <property name="siteService" ref="org.sakaiproject.site.api.SiteService"/>
         <property name="userDirectoryService" ref="org.sakaiproject.user.api.UserDirectoryService"/>
+        <!--
+            Used to open a real, writable transaction from the background
+            issuance thread - see saveInTransaction()'s javadoc for why this
+            is necessary (private/self method calls bypass the transactional
+            proxy above, so background writes had no active transaction and
+            Hibernate opened a read-only session by default).
+        -->
+        <property name="transactionManager" ref="org.sakaiproject.springframework.orm.hibernate.GlobalTransactionManager"/>
     </bean>
 
     <bean id="org.sakaiproject.certifyme.impl.CertifyMeGradeObserver"

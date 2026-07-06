@@ -28,14 +28,14 @@ public class CertifyMeConfigController {
         return (CertifyMeService) ComponentManager.get(CertifyMeService.class);
     }
 
-    @RequestMapping(value = "/config", method = RequestMethod.GET)
+    @RequestMapping(value = "/config.htm", method = RequestMethod.GET)
     public String showConfig(Model model) {
         model.addAttribute("config", certifyMeService().getConfiguration());
         model.addAttribute("servers", CertifyMeServer.values());
         return "config";
     }
 
-    @RequestMapping(value = "/config", method = RequestMethod.POST)
+    @RequestMapping(value = "/config.htm", method = RequestMethod.POST)
     public String saveConfig(@ModelAttribute("config") CertifyMeConfig config, HttpServletRequest request, Model model) {
         String currentUserId = SessionManager.getCurrentSessionUserId();
         certifyMeService().saveConfiguration(config, currentUserId);

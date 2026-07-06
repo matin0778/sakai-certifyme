@@ -24,14 +24,14 @@ public class CertifyMeStudentController {
         return (CertifyMeService) ComponentManager.get(CertifyMeService.class);
     }
 
-    @RequestMapping(value = "/certificates", method = RequestMethod.GET)
+    @RequestMapping(value = "/certificates.htm", method = RequestMethod.GET)
     public String myCertificates(Model model) {
         String userId = SessionManager.getCurrentSessionUserId();
         model.addAttribute("certificates", certifyMeService().getCertificatesForUser(userId));
         return "my-certificates";
     }
 
-    @RequestMapping(value = "/verify/{certificateRecordId}", method = RequestMethod.GET)
+    @RequestMapping(value = "/verify/{certificateRecordId}.htm", method = RequestMethod.GET)
     public String verify(@PathVariable("certificateRecordId") String certificateRecordId, Model model) {
         CertifyMeCertificateInfo info = certifyMeService().getCertificateById(certificateRecordId);
         model.addAttribute("certificate", info);

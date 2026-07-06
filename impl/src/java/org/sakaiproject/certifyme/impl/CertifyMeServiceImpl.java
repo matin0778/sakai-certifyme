@@ -6,7 +6,6 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -14,6 +13,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
 import lombok.Setter;
+
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import org.sakaiproject.certifyme.api.CertifyMeApiException;
 import org.sakaiproject.certifyme.api.CertifyMeCertificateInfo;
@@ -53,6 +55,8 @@ public class CertifyMeServiceImpl implements CertifyMeService {
     private SiteService siteService;
     @Setter
     private UserDirectoryService userDirectoryService;
+    @Setter
+    private PlatformTransactionManager transactionManager;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     // A dedicated small pool, not the request-handling thread pool - mirrors
@@ -149,8 +153,12 @@ public class CertifyMeServiceImpl implements CertifyMeService {
     public void issueCertificateForUser(String userId, String siteId) {
         CertifyMeCertificateRecord record = dao.getByUserAndSite(userId, siteId);
         if (record == null) {
+            // Live-tested finding: do NOT pre-assign the id here. The hbm.xml
+            // "uuid.hex" generator is meant to assign it during INSERT when
+            // null; a manually-assigned non-null id on a transient object
+            // makes Hibernate's saveOrUpdate() attempt an UPDATE instead,
+            // which affects 0 rows and throws StaleStateException.
             record = new CertifyMeCertificateRecord();
-            record.setId(UUID.randomUUID().toString());
             record.setUserId(userId);
             record.setSiteId(siteId);
             record.setStatus(CertifyMeCertificateStatus.PENDING.name());
@@ -168,8 +176,47 @@ public class CertifyMeServiceImpl implements CertifyMeService {
         issuanceExecutor.submit(() -> performIssuance(recordId));
     }
 
-    private void performIssuance(String recordId) {
+    /**
+     * Live-tested finding: this runs on a background thread submitted from
+     * inside the caller's @Transactional method (issueCertificateForUser/
+     * retryCertificate). Spring only commits that transaction *after* the
+     * method body returns, but the executor can start this task immediately
+     * - so the very first lookup can race the commit and see nothing yet
+     * under READ_COMMITTED. A short bounded retry absorbs that window
+     * without needing a heavier afterCommit-synchronization mechanism.
+     */
+    private CertifyMeCertificateRecord getByIdWithCommitRetry(String recordId) {
         CertifyMeCertificateRecord record = dao.getById(recordId);
+        for (int attempt = 0; record == null && attempt < 10; attempt++) {
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            record = dao.getById(recordId);
+        }
+        return record;
+    }
+
+    /**
+     * Submitted to a plain ExecutorService via submit(Runnable) - any
+     * exception escaping this method is captured in the discarded Future and
+     * never surfaces anywhere (a real, live-tested failure mode: a Hibernate
+     * exception here was completely silent in both application logs until
+     * this outer catch-all was added). Never let an exception leave this
+     * method uncaught.
+     */
+    private void performIssuance(String recordId) {
+        try {
+            performIssuanceInternal(recordId);
+        } catch (Throwable t) {
+            log.error("Unexpected error in performIssuance for record {}: {}", recordId, t.getMessage(), t);
+        }
+    }
+
+    private void performIssuanceInternal(String recordId) {
+        CertifyMeCertificateRecord record = getByIdWithCommitRetry(recordId);
         if (record == null) {
             log.warn("CertifyMe certificate record {} disappeared before issuance could run", recordId);
             return;
@@ -208,7 +255,7 @@ public class CertifyMeServiceImpl implements CertifyMeService {
             record.setResponseJson(toJson(response));
             record.setFailureReason(null);
             record.setModified(new Date());
-            dao.save(record);
+            saveInTransaction(record);
             log.info("Issued CertifyMe certificate {} for user {} site {}",
                     record.getCertificateId(), record.getUserId(), record.getSiteId());
         } catch (CertifyMeConnectionException | CertifyMeServerException e) {
@@ -219,7 +266,7 @@ public class CertifyMeServiceImpl implements CertifyMeService {
                 record.setStatus(CertifyMeCertificateStatus.PENDING.name());
                 record.setFailureReason(e.getMessage());
                 record.setModified(new Date());
-                dao.save(record);
+                saveInTransaction(record);
                 log.warn("Retryable CertifyMe error issuing certificate (attempt {}) user {} site {}: {}",
                         record.getRetryCount(), record.getUserId(), record.getSiteId(), e.getMessage());
             }
@@ -228,11 +275,27 @@ public class CertifyMeServiceImpl implements CertifyMeService {
         }
     }
 
+    /**
+     * Live-tested finding: performIssuance runs on a plain background thread,
+     * outside any Spring-managed transaction (private/self method calls
+     * bypass the CertifyMeService proxy's transactional advice entirely).
+     * Without an active transaction, Hibernate opened the session in
+     * FlushMode.MANUAL / read-only, and dao.save() failed with "Write
+     * operations are not allowed in read-only mode" - silently, since the
+     * exception was inside a submit(Runnable) Future nobody inspected, until
+     * the outer catch-all in performIssuance() surfaced it. Wrapping the save
+     * in an explicit TransactionTemplate gives it a real, writable
+     * transaction regardless of which thread calls it.
+     */
+    private void saveInTransaction(CertifyMeCertificateRecord record) {
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> dao.save(record));
+    }
+
     private void markFailed(CertifyMeCertificateRecord record, String reason) {
         record.setStatus(CertifyMeCertificateStatus.FAILED.name());
         record.setFailureReason(reason);
         record.setModified(new Date());
-        dao.save(record);
+        saveInTransaction(record);
         log.error("Permanent CertifyMe error issuing certificate user {} site {}: {}",
                 record.getUserId(), record.getSiteId(), reason);
     }

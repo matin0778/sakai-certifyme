@@ -11,8 +11,17 @@
             <generator class="uuid.hex" />
         </id>
 
-        <property name="userId" type="java.lang.String" column="user_id" length="99" not-null="true" index="certifyme_user_idx"/>
-        <property name="siteId" type="java.lang.String" column="site_id" length="99" not-null="true" index="certifyme_site_idx"/>
+        <!--
+            Live-tested finding: a separate <properties unique="true"> wrapper
+            block around userId/siteId (mirroring CertificateDefinition.hbm.xml's
+            pattern) duplicated the mapping - Hibernate generated an UPDATE with
+            both the real user_id/site_id columns AND bogus userId/siteId
+            columns, causing StaleStateException on every save. unique-key on
+            the existing properties achieves the same compound constraint
+            without a second, conflicting mapping.
+        -->
+        <property name="userId" type="java.lang.String" column="user_id" length="99" not-null="true" index="certifyme_user_idx" unique-key="certifyme_user_site_unique"/>
+        <property name="siteId" type="java.lang.String" column="site_id" length="99" not-null="true" index="certifyme_site_idx" unique-key="certifyme_user_site_unique"/>
         <property name="status" type="java.lang.String" column="status" length="20" not-null="true"/>
         <property name="certificateId" type="java.lang.String" column="certificate_id" length="255" index="certifyme_cert_id_idx"/>
         <property name="verificationUrl" type="java.lang.String" column="verification_url" length="500"/>
@@ -22,11 +31,6 @@
         <property name="failureReason" type="text" column="failure_reason"/>
         <property name="created" type="timestamp" column="created" not-null="true"/>
         <property name="modified" type="timestamp" column="modified" not-null="true"/>
-
-        <properties name="certifyme_user_site_unique" unique="true">
-            <property name="userId"/>
-            <property name="siteId"/>
-        </properties>
 
     </class>
 

@@ -7,14 +7,16 @@
     <display-name>sakai-certifyme-tool</display-name>
 
     <!--
-        Deliberately uses plain Spring DispatcherServlet rather than the
-        custom tool-bridging servlet classes seen in some other Sakai tools
-        (e.g. certification's own SpringTool, or admin-perms-tool's
-        uk.ac.cam.caret.sakai.WebappToolServlet) - those are third-party/
-        tool-specific glue this project has no way to verify still resolves
-        against the current master, so the standard servlet is the safer
-        starting point. Deep-linking to a specific tool placement's default
-        page may need revisiting once this is actually deployed and tested.
+        Live-tested finding: Sakai's ActiveToolComponent.register() calls
+        context.getNamedDispatcher(toolId) and logs "missing dispatcher for
+        tool" if no servlet is declared with that exact name (see
+        kernel/kernel-impl .../tool/impl/ActiveToolComponent.java). Rather
+        than a bespoke bridging servlet class (like certification's own
+        SpringTool, or admin-perms-tool's uk.ac.cam.caret.sakai.WebappToolServlet
+        - both third-party glue this project can't verify still resolves),
+        a second DispatcherServlet registration under the tool's id satisfies
+        the named-dispatcher lookup directly, sharing the same Spring MVC
+        config as the regular "springmvc" servlet.
     -->
 
     <filter>
@@ -34,15 +36,42 @@
         <dispatcher>INCLUDE</dispatcher>
     </filter-mapping>
 
+    <filter-mapping>
+        <filter-name>sakai.request</filter-name>
+        <servlet-name>sakai.certifyme</servlet-name>
+        <dispatcher>REQUEST</dispatcher>
+        <dispatcher>FORWARD</dispatcher>
+        <dispatcher>INCLUDE</dispatcher>
+    </filter-mapping>
+
     <servlet>
         <servlet-name>springmvc</servlet-name>
         <servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
+        <init-param>
+            <param-name>contextConfigLocation</param-name>
+            <param-value>/WEB-INF/springmvc-servlet.xml</param-value>
+        </init-param>
         <load-on-startup>1</load-on-startup>
     </servlet>
 
     <servlet-mapping>
         <servlet-name>springmvc</servlet-name>
         <url-pattern>*.htm</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>sakai.certifyme</servlet-name>
+        <servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
+        <init-param>
+            <param-name>contextConfigLocation</param-name>
+            <param-value>/WEB-INF/springmvc-servlet.xml</param-value>
+        </init-param>
+        <load-on-startup>2</load-on-startup>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>sakai.certifyme</servlet-name>
+        <url-pattern>/sakai.certifyme</url-pattern>
     </servlet-mapping>
 
     <listener>
@@ -54,7 +83,7 @@
     </listener>
 
     <welcome-file-list>
-        <welcome-file>list.htm</welcome-file>
+        <welcome-file>instructor.htm</welcome-file>
     </welcome-file-list>
 
 </web-app>

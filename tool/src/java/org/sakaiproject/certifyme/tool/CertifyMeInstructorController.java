@@ -31,7 +31,7 @@ public class CertifyMeInstructorController {
         return ToolManager.getCurrentPlacement().getContext();
     }
 
-    @RequestMapping(value = "/instructor", method = RequestMethod.GET)
+    @RequestMapping(value = "/instructor.htm", method = RequestMethod.GET)
     public String list(Model model) {
         String siteId = currentSiteId();
         model.addAttribute("siteId", siteId);
@@ -39,19 +39,19 @@ public class CertifyMeInstructorController {
         return "instructor";
     }
 
-    @RequestMapping(value = "/instructor/issue", method = RequestMethod.POST)
+    @RequestMapping(value = "/instructor/issue.htm", method = RequestMethod.POST)
     public String issue(@RequestParam("userId") String userId, Model model) {
         certifyMeService().issueCertificateForUser(userId, currentSiteId());
         return "redirect:/instructor.htm";
     }
 
-    @RequestMapping(value = "/instructor/bulk-issue", method = RequestMethod.POST)
+    @RequestMapping(value = "/instructor/bulk-issue.htm", method = RequestMethod.POST)
     public String bulkIssue(Model model) {
         certifyMeService().bulkIssueForSite(currentSiteId());
         return "redirect:/instructor.htm";
     }
 
-    @RequestMapping(value = "/instructor/retry", method = RequestMethod.POST)
+    @RequestMapping(value = "/instructor/retry.htm", method = RequestMethod.POST)
     public String retry(@RequestParam("certificateRecordId") String certificateRecordId, Model model) {
         certifyMeService().retryCertificate(certificateRecordId);
         return "redirect:/instructor.htm";
