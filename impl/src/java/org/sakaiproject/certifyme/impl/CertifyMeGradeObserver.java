@@ -23,14 +23,21 @@ import org.sakaiproject.event.api.EventTrackingService;
  * passing) and relies on {@link CertifyMeService#checkAndIssueIfPassing}
  * to do the actual pass/fail computation and de-duplication.
  *
- * The student id and site id are not exposed as structured Event fields;
- * they're encoded in the event's resource reference string by
- * {@code gradebookng}'s EventHelper as
- * {@code /gradebookng/<gradebookId>/<assignmentId>/<studentUid>/<grade>/<gsr>/<role>}.
- * This parsing is inherently coupled to that internal format and could break
- * across Sakai versions - flagged here rather than hidden, the same way the
- * Open edX plugin's signal handler logs and fails closed on an unexpected
- * event payload shape instead of crashing.
+ * Neither the student id nor the site id are reliable as structured Event
+ * fields: {@code GradingServiceImpl.postEvent} always builds this event via
+ * the {@code newEvent(event, resource, modify)} overload, which hardcodes a
+ * null context - so {@code event.getContext()} is never populated for this
+ * event on any real Sakai deployment. Both ids have to be parsed out of the
+ * resource reference string instead, which {@code GradingServiceImpl}
+ * builds as {@code /gradebook/<siteId>/<assignmentName>/<studentUid>/<grade>/student}.
+ * The assignment name is free text and may itself contain slashes, so the
+ * site id is read from the front (right after the fixed "gradebook" segment)
+ * and the student id from the back (three segments before the end, ahead of
+ * the grade and the literal trailing "student"), rather than assuming a fixed
+ * total segment count. This parsing is inherently coupled to that internal
+ * format and could break across Sakai versions - flagged here rather than
+ * hidden, the same way the Open edX plugin's signal handler logs and fails
+ * closed on an unexpected event payload shape instead of crashing.
  */
 @Slf4j
 public class CertifyMeGradeObserver implements Observer {
@@ -64,12 +71,13 @@ public class CertifyMeGradeObserver implements Observer {
             return;
         }
 
-        String siteId = event.getContext();
-        String studentUid = extractStudentUid(event.getResource());
+        String resource = event.getResource();
+        String siteId = extractSiteId(resource);
+        String studentUid = extractStudentUid(resource);
 
         if (siteId == null || studentUid == null) {
             log.warn("Could not resolve site/student from CertifyMe-relevant event resource '{}'; skipping",
-                    event.getResource());
+                    resource);
             return;
         }
 
@@ -82,14 +90,27 @@ public class CertifyMeGradeObserver implements Observer {
         }
     }
 
+    private String extractSiteId(String resource) {
+        if (resource == null) {
+            return null;
+        }
+        // "/gradebook/<siteId>/<assignmentName>/<studentUid>/<grade>/student" -> index 2 after split.
+        String[] parts = resource.split("/");
+        if (parts.length > 2) {
+            return parts[2];
+        }
+        return null;
+    }
+
     private String extractStudentUid(String resource) {
         if (resource == null) {
             return null;
         }
+        // The assignment name may itself contain slashes, so anchor from the
+        // end: the last 3 segments are always <studentUid>/<grade>/student.
         String[] parts = resource.split("/");
-        // "/gradebookng/<gradebookId>/<assignmentId>/<studentUid>/..." -> index 4 after split.
-        if (parts.length > 4) {
-            return parts[4];
+        if (parts.length >= 3) {
+            return parts[parts.length - 3];
         }
         return null;
     }
