@@ -1,0 +1,81 @@
+<?xml version="1.0"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.sakaiproject</groupId>
+        <artifactId>master</artifactId>
+        <version>26-SNAPSHOT</version>
+    </parent>
+
+    <name>CertifyMe Base Project</name>
+    <groupId>org.sakaiproject.certifyme</groupId>
+    <artifactId>certifyme-base</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <organization>
+        <name>CertifyMe</name>
+        <url>https://certifyme.online/</url>
+    </organization>
+
+    <!--
+        This is a standalone, independently-maintained Sakai tool, not part of the
+        sakaiproject/sakai core repository. It depends on the Sakai "master" parent
+        POM and kernel/grading APIs exactly the way sakaicontrib/certification does,
+        resolved from Sakai's own Maven repositories rather than a local relative
+        path (this repo is built and released separately from Sakai itself).
+    -->
+
+    <modules>
+        <module>api</module>
+        <module>model</module>
+        <module>impl</module>
+        <module>tool</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.sakaiproject.certifyme</groupId>
+                <artifactId>certifyme-api</artifactId>
+                <version>${project.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.sakaiproject.certifyme</groupId>
+                <artifactId>certifyme-model</artifactId>
+                <version>${project.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.sakaiproject.certifyme</groupId>
+                <artifactId>certifyme-impl</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <profiles>
+        <profile>
+            <id>snapshots</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+                <property>
+                    <name>snapshots</name>
+                </property>
+            </activation>
+            <repositories>
+                <repository>
+                    <id>sonatype-nexus-snapshots</id>
+                    <name>Sonatype Nexus Snapshots</name>
+                    <url>https://oss.sonatype.org/content/repositories/snapshots</url>
+                    <releases>
+                        <enabled>false</enabled>
+                    </releases>
+                    <snapshots>
+                        <enabled>true</enabled>
+                    </snapshots>
+                </repository>
+            </repositories>
+        </profile>
+    </profiles>
+</project>

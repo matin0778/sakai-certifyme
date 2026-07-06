@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<registration>
+
+    <tool id="sakai.certifyme"
+          title="CertifyMe Certificates"
+          description="Automatically issues CertifyMe certificates when a student meets the configured passing grade">
+       <category name="course" />
+    </tool>
+
+    <function name="certifyme.admin"/>
+    <function name="certifyme.instructor"/>
+
+</registration>

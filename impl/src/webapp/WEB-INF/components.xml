@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="
+        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd"
+    default-lazy-init="false">
+
+    <bean id="certifyme.AdditionalHibernateMappings"
+          class="org.sakaiproject.springframework.orm.hibernate.impl.AdditionalHibernateMappingsImpl">
+        <property name="mappingResources">
+            <list>
+                <value>org/sakaiproject/certifyme/model/CertifyMeConfigRecord.hbm.xml</value>
+                <value>org/sakaiproject/certifyme/model/CertifyMeCertificateRecord.hbm.xml</value>
+            </list>
+        </property>
+    </bean>
+
+    <bean id="org.sakaiproject.certifyme.impl.CertifyMeDao"
+          class="org.sakaiproject.certifyme.impl.CertifyMeDao">
+        <property name="sessionFactory" ref="org.sakaiproject.springframework.orm.hibernate.GlobalSessionFactory"/>
+    </bean>
+
+    <!--
+        Same declarative-transaction wrapping pattern used by
+        sakaicontrib/certification's CertificateService bean: the interface
+        is registered under its own name so tool code can look it up via
+        ComponentManager, while the real implementation bean underneath is
+        wrapped for transaction management.
+    -->
+    <bean id="org.sakaiproject.certifyme.api.CertifyMeService"
+          class="org.springframework.transaction.interceptor.TransactionProxyFactoryBean">
+        <property name="transactionManager">
+            <ref bean="org.sakaiproject.springframework.orm.hibernate.GlobalTransactionManager"/>
+        </property>
+        <property name="target">
+            <ref bean="org.sakaiproject.certifyme.api.CertifyMeService.wrapped"/>
+        </property>
+        <property name="transactionAttributes">
+            <props>
+                <prop key="*">PROPAGATION_REQUIRED</prop>
+            </props>
+        </property>
+    </bean>
+
+    <bean id="org.sakaiproject.certifyme.api.CertifyMeService.wrapped"
+          class="org.sakaiproject.certifyme.impl.CertifyMeServiceImpl">
+        <property name="dao" ref="org.sakaiproject.certifyme.impl.CertifyMeDao"/>
+        <property name="gradingService" ref="org.sakaiproject.grading.api.GradingService"/>
+        <property name="siteService" ref="org.sakaiproject.site.api.SiteService"/>
+        <property name="userDirectoryService" ref="org.sakaiproject.user.api.UserDirectoryService"/>
+    </bean>
+
+    <bean id="org.sakaiproject.certifyme.impl.CertifyMeGradeObserver"
+          class="org.sakaiproject.certifyme.impl.CertifyMeGradeObserver"
+          init-method="init" destroy-method="destroy">
+        <property name="eventTrackingService" ref="org.sakaiproject.event.api.EventTrackingService"/>
+        <property name="certifyMeService" ref="org.sakaiproject.certifyme.api.CertifyMeService"/>
+    </bean>
+
+</beans>

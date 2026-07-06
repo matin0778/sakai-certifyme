@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!DOCTYPE hibernate-mapping PUBLIC
+    "-//Hibernate/Hibernate Mapping DTD 3.0//EN"
+    "http://hibernate.org/dtd/hibernate-mapping-3.0.dtd">
+
+<hibernate-mapping>
+
+    <class name="org.sakaiproject.certifyme.model.CertifyMeConfigRecord" table="certifyme_configuration" lazy="false">
+
+        <id name="id" length="36" type="java.lang.String" column="id">
+            <generator class="uuid.hex" />
+        </id>
+
+        <property name="enabled" type="java.lang.Boolean" column="enabled" not-null="true"/>
+        <property name="server" type="java.lang.String" column="server" length="20" not-null="true"/>
+        <property name="apiToken" type="java.lang.String" column="api_token" length="255"/>
+        <property name="templateId" type="java.lang.String" column="template_id" length="255"/>
+        <property name="text" type="java.lang.String" column="cred_text" length="255"/>
+        <property name="verifyMode" type="java.lang.String" column="verify_mode" length="20"/>
+        <property name="verifyCode" type="java.lang.String" column="verify_code" length="255"/>
+        <property name="licenseNumber" type="java.lang.String" column="license_number" length="255"/>
+        <property name="customFields" type="text" column="custom_fields"/>
+        <property name="autoIssueCertificates" type="java.lang.Boolean" column="auto_issue_certificates" not-null="true"/>
+        <property name="apiTimeoutSeconds" type="java.lang.Integer" column="api_timeout_seconds" not-null="true"/>
+        <property name="apiMaxRetries" type="java.lang.Integer" column="api_max_retries" not-null="true"/>
+        <property name="passingScore" type="java.lang.Double" column="passing_score" not-null="true"/>
+        <property name="modified" type="timestamp" column="modified" not-null="true"/>
+        <property name="modifiedByUserId" type="java.lang.String" column="modified_by" length="99"/>
+
+    </class>
+
+</hibernate-mapping>

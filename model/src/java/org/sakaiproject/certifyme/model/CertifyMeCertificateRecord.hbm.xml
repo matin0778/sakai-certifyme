@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!DOCTYPE hibernate-mapping PUBLIC
+    "-//Hibernate/Hibernate Mapping DTD 3.0//EN"
+    "http://hibernate.org/dtd/hibernate-mapping-3.0.dtd">
+
+<hibernate-mapping>
+
+    <class name="org.sakaiproject.certifyme.model.CertifyMeCertificateRecord" table="certifyme_certificate" lazy="false">
+
+        <id name="id" length="36" type="java.lang.String" column="id">
+            <generator class="uuid.hex" />
+        </id>
+
+        <property name="userId" type="java.lang.String" column="user_id" length="99" not-null="true" index="certifyme_user_idx"/>
+        <property name="siteId" type="java.lang.String" column="site_id" length="99" not-null="true" index="certifyme_site_idx"/>
+        <property name="status" type="java.lang.String" column="status" length="20" not-null="true"/>
+        <property name="certificateId" type="java.lang.String" column="certificate_id" length="255" index="certifyme_cert_id_idx"/>
+        <property name="verificationUrl" type="java.lang.String" column="verification_url" length="500"/>
+        <property name="issuedAt" type="timestamp" column="issued_at"/>
+        <property name="responseJson" type="text" column="response_json"/>
+        <property name="retryCount" type="java.lang.Integer" column="retry_count" not-null="true"/>
+        <property name="failureReason" type="text" column="failure_reason"/>
+        <property name="created" type="timestamp" column="created" not-null="true"/>
+        <property name="modified" type="timestamp" column="modified" not-null="true"/>
+
+        <properties name="certifyme_user_site_unique" unique="true">
+            <property name="userId"/>
+            <property name="siteId"/>
+        </properties>
+
+    </class>
+
+</hibernate-mapping>
