@@ -128,7 +128,7 @@ public class CertifyMeServiceImpl implements CertifyMeService {
      * same approach as sakaicontrib/certification's FinalGradeScoreCriterion.
      * Returns null if no grade is available yet (nothing to compare).
      */
-    private Double getCurrentPercentage(String userId, String siteId) {
+    Double getCurrentPercentage(String userId, String siteId) {
         CourseGradeTransferBean grade = gradingService.getCourseGradeForStudent(siteId, userId);
         if (grade == null) {
             return null;
@@ -306,7 +306,7 @@ public class CertifyMeServiceImpl implements CertifyMeService {
      * tokens - identical mechanism to Open edX's tasks.py
      * _parse_custom_fields(), since it's the same CertifyMe payload contract.
      */
-    private Map<String, String> parseCustomFields(String raw, String courseName, String studentName, String studentEmail) {
+    Map<String, String> parseCustomFields(String raw, String courseName, String studentName, String studentEmail) {
         Map<String, String> fields = new HashMap<>();
         if (raw == null || raw.isBlank()) {
             return fields;
