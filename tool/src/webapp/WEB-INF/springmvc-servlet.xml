@@ -10,10 +10,26 @@
 
     <context:component-scan base-package="org.sakaiproject.certifyme.tool"/>
 
+    <!--
+        Live-tested finding: Sakai's ActiveToolComponent wraps every request
+        with WrappedRequest, whose getServletPath() always returns "" and
+        whose getPathInfo() returns the tool-relative path. Jasper's
+        JspServlet only reads request.getAttribute(INCLUDE_SERVLET_PATH) for
+        an INCLUDE - for a FORWARD it falls back to calling
+        request.getServletPath()+getPathInfo() directly, which hits the
+        wrapper's hardcoded values instead of the real JSP target, and fails
+        with "JSP file [<toolPath>] not found". alwaysInclude forces every
+        view render through RequestDispatcher.include() instead of
+        forward(), which resolves the JSP correctly regardless of the
+        wrapping. Confirmed via a real portal click-through, not just a
+        direct URL hit to this webapp's own context (which never exercises
+        the wrapper at all and would have hidden this bug).
+    -->
     <bean id="viewResolver" class="org.springframework.web.servlet.view.InternalResourceViewResolver">
         <property name="viewClass" value="org.springframework.web.servlet.view.JstlView"/>
         <property name="prefix" value="/jsp/"/>
         <property name="suffix" value=".jsp"/>
+        <property name="alwaysInclude" value="true"/>
     </bean>
 
 </beans>

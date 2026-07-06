@@ -28,8 +28,19 @@ import org.sakaiproject.tool.cover.ToolManager;
  * since that only fires for a fresh top-level request, not an internal
  * forward already inside a dispatched servlet - so without an explicit
  * mapping for "" the very first click on the tool 404s even though every
- * other page works. list() is mapped to both "" and "/instructor.htm" so
- * the placement's default landing hits the same handler either way.
+ * other page works.
+ *
+ * Second live-tested finding: rendering a JSP view directly in response to
+ * that empty-path request (i.e. returning "instructor" straight from a ""
+ * mapping) crashes Jasper with a StringIndexOutOfBoundsException inside
+ * JspUtil.makeJavaIdentifier - the wrapped request's getServletPath() is
+ * hardcoded to "" by ActiveToolComponent.WrappedRequest, and something in
+ * Jasper's class-name derivation for the forwarded JSP consumes that empty
+ * value instead of the actual forward target path. Redirecting instead of
+ * forwarding sidesteps it entirely: the browser makes a fresh top-level
+ * request back through the portal with an explicit "/instructor.htm"
+ * segment, which is the exact same request shape already proven to render
+ * correctly (portal round-trip to a named .htm page).
  */
 @Controller
 public class CertifyMeInstructorController {
@@ -42,7 +53,12 @@ public class CertifyMeInstructorController {
         return ToolManager.getCurrentPlacement().getContext();
     }
 
-    @RequestMapping(value = {"", "/", "/instructor.htm"}, method = RequestMethod.GET)
+    @RequestMapping(value = {"", "/"}, method = RequestMethod.GET)
+    public String root() {
+        return "redirect:/instructor.htm";
+    }
+
+    @RequestMapping(value = "/instructor.htm", method = RequestMethod.GET)
     public String list(Model model) {
         String siteId = currentSiteId();
         model.addAttribute("siteId", siteId);
