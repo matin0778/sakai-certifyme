@@ -125,7 +125,7 @@ public class CertifyMeServiceImpl implements CertifyMeService {
      * Returns null if no grade is available yet (nothing to compare).
      */
     private Double getCurrentPercentage(String userId, String siteId) {
-        CourseGradeTransferBean grade = gradingService.getCourseGradeForStudent(siteId, siteId, userId);
+        CourseGradeTransferBean grade = gradingService.getCourseGradeForStudent(siteId, userId);
         if (grade == null) {
             return null;
         }

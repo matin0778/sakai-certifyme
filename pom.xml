@@ -4,7 +4,16 @@
     <parent>
         <groupId>org.sakaiproject</groupId>
         <artifactId>master</artifactId>
-        <version>26-SNAPSHOT</version>
+        <!--
+            26-SNAPSHOT (current master) is not resolvable from any public
+            repository - source.sakaiproject.org's Maven repo is abandoned
+            (its metadata dates to 2014), and Maven Central only carries
+            actual releases, not in-development snapshots. 23.3 is the
+            latest real release on Central, used here specifically so this
+            project's own compile can be verified against real Sakai
+            artifacts instead of staying purely theoretical.
+        -->
+        <version>23.3</version>
     </parent>
 
     <name>CertifyMe Base Project</name>
