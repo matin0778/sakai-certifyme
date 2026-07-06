@@ -10,10 +10,13 @@ same CertifyMe API contract, adapted to Sakai's architecture.
 
 Every part of this has been run against a real, fully-built Sakai 23.3 instance
 (Tomcat 9 + MySQL 8) with a real CertifyMe account: the tool deploys cleanly, its admin
-config page saves and persists, and — the real proof — **a live credential was issued
-through this exact code path** (`credential_UID` and verification URL returned by
-CertifyMe's own API, not a mock). See "Known limitations" below for the one thing that
-hasn't been exercised live yet.
+config page saves and persists, and — the real proof — **live credentials were issued
+through this exact code path**, both manually (the instructor tools page) and
+**automatically**: a real site, gradebook, assignment, and grade entry created entirely
+through Sakai's own `SiteService`/`GradingService` APIs fired the real
+`gradebook.updateItemScore` event, which `CertifyMeGradeObserver` picked up and turned
+into a genuine CertifyMe credential — `credential_UID` and verification URL returned by
+CertifyMe's own API, not a mock, and confirmed independently in the database.
 
 ## Architecture
 
@@ -113,14 +116,16 @@ Once deployed and the site tool is added, go to the CertifyMe Configuration page
   Hibernate opens the session read-only by default, and writes fail silently unless you
   explicitly wrap them in a `TransactionTemplate` and log every exception in the background
   task (a swallowed `Future` exception is otherwise indistinguishable from success).
+- `GradingServiceImpl.postEvent` always builds the `gradebook.updateItemScore` event via the
+  `newEvent(event, resource, modify)` overload, which hardcodes a **null context** — on any
+  real Sakai deployment, `event.getContext()` is never the site id for this event. The site id
+  has to be parsed out of the resource string instead (`/gradebook/<siteId>/<assignmentName>/
+  <studentUid>/<grade>/student`), anchored from the front (site id right after the fixed
+  `gradebook` segment) and the back (student id three segments before the end), since the
+  assignment name is free text and may itself contain slashes.
 
 ## Known limitations
 
-- The *automatic* trigger (`CertifyMeGradeObserver` reacting to a real gradebook grade entry)
-  has not been exercised against a real Sakai site/course/gradebook yet — only manual
-  issuance (`issueCertificateForUser`, what the instructor tools page uses) has been proven
-  live. The observer is confirmed registered with the real `EventTrackingService` on every
-  boot, and shares the exact same downstream issuance code already proven working.
 - No automated test suite yet.
 - Not yet submitted to `sakaicontrib` (Sakai's community tool directory — the equivalent of
   Moodle's plugin directory).
