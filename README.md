@@ -124,11 +124,6 @@ Once deployed and the site tool is added, go to the CertifyMe Configuration page
   `gradebook` segment) and the back (student id three segments before the end), since the
   assignment name is free text and may itself contain slashes.
 
-## Known limitations
-
-- No automated test suite yet.
-- Not yet submitted to `sakaicontrib` (Sakai's community tool directory — the equivalent of
-  Moodle's plugin directory).
 
 ## License
 
