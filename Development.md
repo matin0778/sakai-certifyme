@@ -62,27 +62,30 @@ mkdir -p ~/.local/opt/sakai-home ~/.local/opt/sakai-security
                                   # Sakai's own runtime config/security directories, referenced by setenv.sh below
 ```
 
-Create `~/.local/opt/apache-tomcat-9.0.87/bin/setenv.sh`:
+Create `~/.local/opt/apache-tomcat-9.0.87/bin/setenv.sh` (the `cat >` wrapper is required - it's what
+actually writes the file; plain `export` lines by themselves only set variables in your current
+terminal and write nothing to disk):
 
 ```bash
+cat > ~/.local/opt/apache-tomcat-9.0.87/bin/setenv.sh << 'EOF'
 export JAVA_HOME=$HOME/.local/opt/jdk-11.0.31+11
 export CATALINA_OPTS="-server -Xms1500m -Xmx1500m -Djava.awt.headless=true \
   -Dsakai.home=$HOME/.local/opt/sakai-home/ \
   -Dsakai.security=$HOME/.local/opt/sakai-security/ \
   -Duser.language=en -Duser.country=US -Duser.timezone=US/Eastern \
   -Dhttp.agent=Sakai -Dorg.apache.jasper.compiler.Parser.STRICT_QUOTE_ESCAPING=false"
-# NOTE: always use $HOME here, never ~ - bash does not expand ~ inside double-quoted
-# strings or after a -D flag's "=", so ~ silently becomes a literal character and
-# breaks sakai.home resolution.
-```
-
-```bash
+EOF
+                                  # NOTE: always use $HOME here, never ~ - bash does not expand ~ inside
+                                  # double-quoted strings or after a -D flag's "=", so ~ silently becomes
+                                  # a literal character and breaks sakai.home resolution.
 chmod +x ~/.local/opt/apache-tomcat-9.0.87/bin/setenv.sh
 ```
 
-Create `~/.local/opt/sakai-home/sakai.properties`:
+Create `~/.local/opt/sakai-home/sakai.properties` (same rule - use the `cat >` wrapper, don't just
+paste the properties block on its own):
 
-```properties
+```bash
+cat > ~/.local/opt/sakai-home/sakai.properties << 'EOF'
 vendor@org.sakaiproject.db.api.SqlService=mysql
 driverClassName@javax.sql.BaseDataSource=com.mysql.cj.jdbc.Driver
 hibernate.dialect=org.hibernate.dialect.MySQL5InnoDBDialect
@@ -95,6 +98,7 @@ auto.ddl=true
 
 serverId=localhost
 serverName=localhost
+EOF
 ```
 
 ```bash
@@ -106,6 +110,7 @@ curl -L -o ~/.local/opt/apache-tomcat-9.0.87/lib/mysql-connector-j-8.0.32.jar \
 ## 5. Build and deploy Sakai from source
 
 ```bash
+mkdir -p ~/Projects
 cd ~/Projects
 git clone --branch 23.3 https://github.com/sakaiproject/sakai.git sakai-build
                                   # pin a real release tag, not master (a moving development snapshot)
